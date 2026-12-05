@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: atlas-assist
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /swagger-ui.html
+    persist-authorization: true
+
+atlas:
+  security:
+    tokens:
+      11111111-1111-1111-1111-111111111111: ${ATLAS_TOKEN_TENANT_A:atlas-alpha-demo-token}
+      22222222-2222-2222-2222-222222222222: ${ATLAS_TOKEN_TENANT_B:atlas-beta-demo-token}

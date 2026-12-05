@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: atlas-assist-db
+    environment:
+      POSTGRES_DB: atlas_assist
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: atlas
+    ports:
+      - "5433:5432"
+    volumes:
+      - atlas_assist_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas_assist"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  atlas_assist_pgdata:
