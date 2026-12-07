@@ -99,7 +99,7 @@ In Swagger UI:
 
 | Tenant | Tenant ID | Bearer Token | Seeded Accounts |
 |---|---|---|---|
-| Tenant A | `11111111-1111-1111-1111-111111111111` | `atlas-alpha-demo-token` | `1001001` (Jane Mwangi), `1001002` (Brian Kamau) |
+| Tenant A | `11111111-1111-1111-1111-111111111111` | `atlas-alpha-demo-token` | `1001001` (Edna Kibet), `1001002` (Brian Kamau) |
 | Tenant B | `22222222-2222-2222-2222-222222222222` | `atlas-beta-demo-token` | `2001001` (Peter Otieno) |
 
 ### Seeded Mock Payment References
@@ -113,57 +113,60 @@ In Swagger UI:
 | Any unseeded reference (e.g. `PAY-MISSING-99`) | Any | `NOT_FOUND` | null | Yes | `MISSING_PAYMENT` |
 | `PAY-UNAVAILABLE` or `PAY-ERR-*` | Any | `PROVIDER_UNAVAILABLE` | null | No | — |
 
-## Sample API Requests
+## Sample API Requests (Swagger UI)
 
-**Note:** On Windows PowerShell, use `curl.exe` instead of `curl`.
+1. Open **http://localhost:8080/swagger-ui.html**.
+2. Click **Authorize**, paste `atlas-alpha-demo-token` (Tenant A), click **Authorize**, and close the modal.
 
 ### 1. Find Customer Account
-
-```bash
-curl.exe -s -H "Authorization: Bearer atlas-alpha-demo-token" \
-  http://localhost:8080/api/accounts/1001001
-```
-
-Trying Tenant B's account (`2001001`) with Tenant A's token returns `404 Not Found`.
+- **Endpoint:** `GET /api/accounts/{accountNumber}`
+- **Parameter:** `accountNumber` = `1001001`
+- **Expected:** `200 OK` returning `Edna Kibet` (`ACTIVE`).
+- Trying Tenant B's account (`2001001`) with Tenant A's token returns `404 Not Found`.
 
 ### 2. Investigate a Payment
+- **Endpoint:** `POST /api/payment-investigations`
+- **Request Body:**
 
-```bash
-curl.exe -s -X POST http://localhost:8080/api/payment-investigations \
-  -H "Authorization: Bearer atlas-alpha-demo-token" \
-  -H "Content-Type: application/json" \
-  -d '{"accountNumber":"1001001","paymentReference":"PAY-APPLIED-NOTOKEN"}'
+```json
+{
+  "accountNumber": "1001001",
+  "paymentReference": "PAY-APPLIED-NOTOKEN"
+}
 ```
+
+- **Expected:** `201 Created` with `outcome: "APPLIED_TOKEN_MISSING"`, `caseEligible: true`, `eligibleCaseType: "REVIEW"`.
+- **Copy the returned `id` UUID** — you will paste it into Step 3.
 
 ### 3. Create Support Case (Idempotent)
+- **Endpoint:** `POST /api/support-cases`
+- **Header (`Idempotency-Key`):** `req-001`
+- **Request Body** *(replace `<INVESTIGATION_UUID>` with the real `id` from Step 2 — do not use Swagger's default `3fa85f64-...` placeholder)*:
 
-```bash
-curl.exe -s -X POST http://localhost:8080/api/support-cases \
-  -H "Authorization: Bearer atlas-alpha-demo-token" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: req-001" \
-  -d '{"investigationId":"<INVESTIGATION_UUID>","notes":"Customer paid but no token received"}'
+```json
+{
+  "investigationId": "<INVESTIGATION_UUID>",
+  "notes": "Customer paid but no token received"
+}
 ```
 
-**Idempotency behavior:**
+- **Expected:** `201 Created`. Copy the returned case `id` for Step 4.
+
+**Idempotency & eligibility behavior:**
 
 - Retrying with the same `Idempotency-Key` and identical payload returns the same support case.
 - Reusing the same `Idempotency-Key` with a different payload returns `409 Conflict`.
 - Attempting to create a case from an ineligible outcome (`APPLIED_TOKEN_AVAILABLE`, `PENDING`, `PROVIDER_UNAVAILABLE`) returns `422 Unprocessable Entity`.
 
 ### 4. Retrieve Support Case by ID
-
-```bash
-curl.exe -s -H "Authorization: Bearer atlas-alpha-demo-token" \
-  http://localhost:8080/api/support-cases/<CASE_UUID>
-```
+- **Endpoint:** `GET /api/support-cases/{id}`
+- **Parameter (`id`):** Paste the `<CASE_UUID>` returned in Step 3.
+- **Expected:** `200 OK` with the support case details.
 
 ### 5. List Support Cases (Paginated)
-
-```bash
-curl.exe -s -H "Authorization: Bearer atlas-alpha-demo-token" \
-  "http://localhost:8080/api/support-cases?page=0&size=20&sort=createdAt,desc"
-```
+- **Endpoint:** `GET /api/support-cases`
+- **Query Parameters:** `page` = `0`, `size` = `20`, `sort` = `createdAt,desc` *(replace or clear Swagger's default `"string"` entry in `sort`)*.
+- **Expected:** `200 OK` with your created support cases in `content`.
 
 ## Project Structure
 
@@ -250,7 +253,7 @@ src/main/resources/db/migration/
 
 Migrations execute automatically when the application starts.
 
-## Bonus: AI Voice Payment Investigation (Asterisk + Zoiper + Gemini Live)
+## Step 2: AI Voice Payment Investigation (Asterisk + Zoiper + Gemini Live)
 
 Allows a caller to dial a local Asterisk extension (`700`) from Zoiper and investigate mock payments via an AI voice assistant (`voice-bridge/`) backed by Google's **Gemini Live API** and the existing `atlas-assist` endpoints.
 
