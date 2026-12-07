@@ -16,5 +16,21 @@ services:
       timeout: 3s
       retries: 10
 
+  asterisk:
+    image: andrius/asterisk:20
+    container_name: atlas-assist-asterisk
+    profiles: ["voice"]
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "10000-10020:10000-10020/udp"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./asterisk/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
+      - ./asterisk/modules.conf:/etc/asterisk/modules.conf:ro
+
 volumes:
   atlas_assist_pgdata:
