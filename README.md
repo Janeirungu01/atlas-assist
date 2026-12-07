@@ -1,5 +1,5 @@
 
-# Atlas Assist — Payment Investigation & Support Microservice
+# Atlas Assist - Payment Investigation & Support Microservice
 
 A multi-tenant Java 21 / Spring Boot 3.2.3 microservice for investigating customer payments against a deterministic mock provider and creating idempotent support cases, backed by PostgreSQL 17 and Flyway.
 
