@@ -188,54 +188,6 @@ com.atlas.assist
 └── service/           # Service interfaces and implementations
 ```
 
-## Architecture & Design Decisions
-
-### 1. Tenant Isolation
-
-Every bearer token resolves to a tenant UUID stored as the Spring Security principal through `SecurityUtils.currentTenantId()`.
-
-Every repository query explicitly filters by `tenantId`.
-
-Cross-tenant resource lookups return `404 Not Found` instead of `403 Forbidden` to avoid leaking resource existence.
-
-### 2. Static Bearer Tokens vs. JWT/OAuth2
-
-Predefined tokens bound from configuration provide deterministic local testing without requiring an external Identity Provider.
-
-Token comparison uses `MessageDigest.isEqual` for constant-time comparison in `TokenAuthFilter`.
-
-The authentication mechanism can later be replaced with JWT/OAuth2 Resource Server support.
-
-### 3. Idempotency & Concurrency
-
-Support case creation enforces:
-
-- `(tenant_id, idempotency_key)` uniqueness.
-- Unique `investigation_id`.
-- Canonical SHA-256 request hash stored as `CHAR(64)`.
-
-Database-level constraints protect against duplicate requests.
-
-`SupportCaseServiceImpl` uses `TransactionTemplate` to handle concurrent `DataIntegrityViolationException` races through a clean post-rollback read.
-
-### 4. Notification Failure Handling
-
-Notifications execute after the support case transaction commits.
-
-If notification delivery fails:
-
-- The support case remains persisted.
-- `notificationStatus` is recorded as `FAILED`.
-- The support case transaction is not rolled back.
-
-For production, this can be evolved into a transactional outbox pattern with asynchronous workers and retries.
-
-### 5. Safe Logging
-
-`TokenAuthFilter` attaches only `tenantId` to SLF4J MDC.
-
-Authorization headers, bearer tokens, and credentials are never logged.
-
 ## Database Migrations
 
 Flyway manages database schema creation and sample data initialization.
@@ -304,6 +256,11 @@ Allows a caller to dial a local Asterisk extension (`700`) from Zoiper and inves
    - **Transport:** `SIP UDP` (host `127.0.0.1`, port `5060`)
    - Dial **`600`** first to verify two-way audio with Asterisk's `Echo()` test.
    - Dial **`700`** to talk to the Atlas Assist AI voice assistant.
+     
+### Demo Recording
+- **Google Drive Demo Video:** [Watch AI Voice Payment Investigation Demo](https://drive.google.com/file/d/1WwpJ6580rndxSZccZ635Z5w4e4x4gpOc/view?usp=sharing)
+  - Demonstrates dialing extension `700` from Zoiper, investigating mock payments, confirmation-gated support case creation, provider failure handling, and tenant isolation.
+    
 
 ### Ai Usage
 An AI coding assistant was used during the bonus voice stage for;
