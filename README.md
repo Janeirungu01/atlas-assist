@@ -1,5 +1,5 @@
 
-# Atlas Assist — Payment Investigation & Support Microservice
+# Atlas Assist - Payment Investigation & Support Microservice
 
 A multi-tenant Java 21 / Spring Boot 3.2.3 microservice for investigating customer payments against a deterministic mock provider and creating idempotent support cases, backed by PostgreSQL 17 and Flyway.
 
@@ -250,4 +250,59 @@ src/main/resources/db/migration/
 
 Migrations execute automatically when the application starts.
 
+## Bonus: AI Voice Payment Investigation (Asterisk + Zoiper + Gemini Live)
+
+Allows a caller to dial a local Asterisk extension (`700`) from Zoiper and investigate mock payments via an AI voice assistant (`voice-bridge/`) backed by Google's **Gemini Live API** and the existing `atlas-assist` endpoints.
+
+### Architecture
+
+1. **Zoiper 5** registers to local Asterisk (`127.0.0.1:5060`, extension `1001`).
+2. Dialing `700` routes the call through `AudioSocket` (`asterisk/extensions.conf`) to `voice-bridge` on port `9092`.
+3. `voice-bridge` streams bidirectional PCM audio between Asterisk (`8 kHz`) and Gemini Live (`16 kHz` in / `24 kHz` out), and executes two backend tools bound to a server-configured tenant token (`ATLAS_VOICE_TENANT_TOKEN`):
+   - `investigate_payment` → `POST /api/payment-investigations`
+   - `create_support_case` → `POST /api/support-cases` (only after explicit caller confirmation, with deterministic `Idempotency-Key`)
+
+### Local Setup (Windows / macOS)
+
+1. **Get a Gemini API key** from Google AI Studio and set the voice variables in `.env` (see `.env.example`):
+
+   ```env
+   GEMINI_API_KEY=your-google-ai-studio-api-key
+   ATLAS_VOICE_TENANT_TOKEN=atlas-alpha-demo-token
+   ```
+
+2. **Start PostgreSQL and Asterisk** via Docker Compose:
+
+   ```bash
+   docker compose --profile voice up -d
+   ```
+
+   Verify AudioSocket is loaded in Asterisk:
+
+   ```bash
+   docker exec -it atlas-assist-asterisk asterisk -rx "module show like audiosocket"
+   ```
+
+3. **Start the Spring Boot API** (from `atlas-assist/`):
+
+   ```bash
+   mvn spring-boot:run
+   ```
+
+4. **Start the Voice Bridge** (Node.js 22.15+ / 24+ required, no `npm install` needed):
+
+   ```bash
+   node --use-system-ca voice-bridge/server.js
+   ```
+
+5. **Configure Zoiper 5 (Free):**
+   - **Username:** `1001@127.0.0.1`
+   - **Password:** `atlas-zoiper-secret`
+   - **Transport:** `SIP UDP` (host `127.0.0.1`, port `5060`)
+   - Dial **`600`** first to verify two-way audio with Asterisk's `Echo()` test.
+   - Dial **`700`** to talk to the Atlas Assist AI voice assistant.
+
+### Ai Usage
+An AI coding assistant was used during the bonus voice stage for;
+setup and scaffolding as well as troubleshooting.
 

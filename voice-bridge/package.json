@@ -1,0 +1,12 @@
+{
+  "name": "atlas-voice-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Asterisk AudioSocket to Gemini Live API bridge for Atlas Assist",
+  "scripts": {
+    "start": "node --use-system-ca server.js",
+    "check": "node --use-system-ca check-gemini.js",
+    "test": "node --test audio.test.js"
+  }
+}
